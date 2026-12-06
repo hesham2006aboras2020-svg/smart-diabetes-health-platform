@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/app_states.dart';
 import '../../admin/presentation/admin_dashboard_page.dart';
-import '../../alerts/presentation/alerts_page.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../doctor/presentation/doctor_dashboard_page.dart';
-import '../../glucose/presentation/glucose_analytics_page.dart';
+import '../../glucose/presentation/add_glucose_page.dart';
 import '../../health_reports/presentation/health_reports_page.dart';
 import '../../medications/presentation/medications_page.dart';
 import '../../notifications/presentation/notifications_page.dart';
@@ -20,15 +20,24 @@ class HomePage extends ConsumerWidget {
     final role = ref.watch(authControllerProvider).role;
     if (role == 'Doctor') return const DoctorDashboardPage();
     if (role == 'Admin') return const AdminDashboardPage();
+
+    final unreadCount = ref
+        .watch(notificationsProvider)
+        .maybeWhen(
+          data: (items) => items.where((item) => !item.isRead).length,
+          orElse: () => 0,
+        );
     return _PatientHome(
+      unreadCount: unreadCount,
       onLogout: () => ref.read(authControllerProvider.notifier).logout(),
     );
   }
 }
 
 class _PatientHome extends StatefulWidget {
-  const _PatientHome({required this.onLogout});
+  const _PatientHome({required this.unreadCount, required this.onLogout});
 
+  final int unreadCount;
   final VoidCallback onLogout;
 
   @override
@@ -39,11 +48,11 @@ class _PatientHomeState extends State<_PatientHome> {
   int _index = 0;
 
   List<Widget> get _pages => const [
-        PatientDashboardPage(),
-        MedicationsPage(),
-        NotificationsPage(),
-        ProfilePage(),
-      ];
+    PatientDashboardPage(),
+    HealthReportsPage(),
+    MedicationsPage(),
+    ProfilePage(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -52,81 +61,58 @@ class _PatientHomeState extends State<_PatientHome> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
 
     return Scaffold(
-      appBar: _index == 0 ? AppBar(
-        titleSpacing: 18,
-        title: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    theme.colorScheme.primary,
-                    Color.lerp(theme.colorScheme.primary, Colors.black, 0.18)!,
-                  ],
+      appBar: _index == 0
+          ? AppBar(
+              titleSpacing: 18,
+              title: Row(
+                children: [
+                  AppIconContainer(
+                    icon: Icons.water_drop_rounded,
+                    color: theme.colorScheme.primary,
+                    size: 38,
+                    iconSize: 21,
+                  ),
+                  const SizedBox(width: 10),
+                  const Text(
+                    'صحتي',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+              actions: [
+                Semantics(
+                  label: widget.unreadCount == 0
+                      ? 'الإشعارات'
+                      : 'الإشعارات، ${widget.unreadCount} غير مقروءة',
+                  child: Badge(
+                    isLabelVisible: widget.unreadCount > 0,
+                    label: Text(
+                      widget.unreadCount > 99
+                          ? '99+'
+                          : widget.unreadCount.toString(),
+                    ),
+                    child: IconButton(
+                      tooltip: widget.unreadCount == 0
+                          ? 'الإشعارات'
+                          : 'الإشعارات، ${widget.unreadCount} غير مقروءة',
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const NotificationsPage(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.notifications_none_rounded),
+                    ),
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Icon(
-                Icons.monitor_heart_rounded,
-                color: Colors.white,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(
-              'صحتي',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19),
-            ),
-          ],
-        ),
-        actions: [
-          PopupMenuButton<String>(
-            tooltip: 'المزيد',
-            icon: const Icon(Icons.apps_rounded),
-            onSelected: (value) {
-              final page = switch (value) {
-                'reports' => const HealthReportsPage(),
-                'analytics' => const GlucoseAnalyticsPage(),
-                _ => const AlertsPage(),
-              };
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => page),
-              );
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: 'analytics',
-                child: ListTile(
-                  leading: Icon(Icons.insights_rounded),
-                  title: Text('تحليل القراءات'),
+                IconButton(
+                  tooltip: 'تسجيل الخروج',
+                  onPressed: widget.onLogout,
+                  icon: const Icon(Icons.logout_rounded),
                 ),
-              ),
-              PopupMenuItem(
-                value: 'reports',
-                child: ListTile(
-                  leading: Icon(Icons.assessment_outlined),
-                  title: Text('التقارير الصحية'),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'alerts',
-                child: ListTile(
-                  leading: Icon(Icons.warning_amber_rounded),
-                  title: Text('التنبيهات'),
-                ),
-              ),
-            ],
-          ),
-          IconButton(
-            tooltip: 'تسجيل الخروج',
-            onPressed: widget.onLogout,
-            icon: const Icon(Icons.logout_rounded),
-          ),
-          const SizedBox(width: 6),
-        ],
-      ) : null,
+                const SizedBox(width: 6),
+              ],
+            )
+          : null,
       body: Row(
         children: [
           if (wide)
@@ -134,7 +120,6 @@ class _PatientHomeState extends State<_PatientHome> {
               selectedIndex: _index,
               onDestinationSelected: (value) => setState(() => _index = value),
               labelType: NavigationRailLabelType.all,
-              backgroundColor: const Color(0xFF102123),
               destinations: const [
                 NavigationRailDestination(
                   icon: Icon(Icons.home_outlined),
@@ -142,14 +127,14 @@ class _PatientHomeState extends State<_PatientHome> {
                   label: Text('الرئيسية'),
                 ),
                 NavigationRailDestination(
+                  icon: Icon(Icons.assessment_outlined),
+                  selectedIcon: Icon(Icons.assessment_rounded),
+                  label: Text('التقارير'),
+                ),
+                NavigationRailDestination(
                   icon: Icon(Icons.medication_outlined),
                   selectedIcon: Icon(Icons.medication_rounded),
                   label: Text('الأدوية'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.notifications_none_rounded),
-                  selectedIcon: Icon(Icons.notifications_rounded),
-                  label: Text('الإشعارات'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.person_outline_rounded),
@@ -159,37 +144,44 @@ class _PatientHomeState extends State<_PatientHome> {
               ],
             ),
           Expanded(
-            child: IndexedStack(
-              index: _index,
-              children: pages,
-            ),
+            child: IndexedStack(index: _index, children: pages),
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'إضافة قراءة سكر',
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const AddGlucosePage())),
+        child: const Icon(Icons.add_rounded),
+      ),
+      floatingActionButtonLocation: wide
+          ? FloatingActionButtonLocation.endFloat
+          : FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: wide
           ? null
-          : NavigationBar(
+          : AppBottomNavigation(
               selectedIndex: _index,
               onDestinationSelected: (value) => setState(() => _index = value),
               destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
+                AppNavigationDestination(
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home_rounded,
                   label: 'الرئيسية',
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.medication_outlined),
-                  selectedIcon: Icon(Icons.medication_rounded),
+                AppNavigationDestination(
+                  icon: Icons.assessment_outlined,
+                  selectedIcon: Icons.assessment_rounded,
+                  label: 'التقارير',
+                ),
+                AppNavigationDestination(
+                  icon: Icons.medication_outlined,
+                  selectedIcon: Icons.medication_rounded,
                   label: 'الأدوية',
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.notifications_none_rounded),
-                  selectedIcon: Icon(Icons.notifications_rounded),
-                  label: 'الإشعارات',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_outline_rounded),
-                  selectedIcon: Icon(Icons.person_rounded),
+                AppNavigationDestination(
+                  icon: Icons.person_outline_rounded,
+                  selectedIcon: Icons.person_rounded,
                   label: 'الملف',
                 ),
               ],

@@ -1,10 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_states.dart';
+import '../../alerts/presentation/alerts_page.dart';
 import '../../glucose/data/glucose_models.dart';
+import '../../glucose/data/glucose_unit_converter.dart';
 import '../../glucose/presentation/add_glucose_page.dart';
+import '../../glucose/presentation/glucose_analytics_page.dart';
 import '../../glucose/presentation/glucose_history_page.dart';
+import '../../glucose/presentation/glucose_trend_chart.dart';
+import '../../health_reports/presentation/health_reports_page.dart';
+import '../../medications/presentation/medications_page.dart';
+import '../../profile/presentation/profile_page.dart';
 import 'patient_dashboard_controller.dart';
 
 class PatientDashboardPage extends ConsumerWidget {
@@ -13,6 +21,7 @@ class PatientDashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(patientDashboardProvider);
+    final profile = ref.watch(profileProvider).asData?.value;
     if (state.loading) {
       return const AppLoadingState(label: 'جارٍ تجهيز ملخص صحتك...');
     }
@@ -32,60 +41,88 @@ class PatientDashboardPage extends ConsumerWidget {
           final wide = constraints.maxWidth >= 900;
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(wide ? 32 : 18, 18, wide ? 32 : 18, 28),
+            padding: EdgeInsets.fromLTRB(
+              wide ? 32 : 18,
+              18,
+              wide ? 32 : 18,
+              112,
+            ),
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1180),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _WelcomeHeader(latest: latest),
-                    const SizedBox(height: 16),
-                    _HeroGlucoseCard(latest: latest),
-                    const SizedBox(height: 14),
-                    const _QuickActions(),
-                    const SizedBox(height: 22),
-                    SectionHeader(
-                      title: 'ملخص السكر',
-                      subtitle: 'آخر 7 أيام • ' + summary.numberOfReadings.toString() + ' قراءة',
-                    ),
-                    const SizedBox(height: 12),
-                    _MetricsGrid(summary: summary),
-                    const SizedBox(height: 18),
-                    if (state.readings.length >= 2)
-                      _GlucoseChartCard(readings: state.readings)
-                    else
-                      const AppEmptyState(
-                        icon: Icons.insights_rounded,
-                        title: 'الرسم البياني سيظهر قريبًا',
-                        message: 'أضف قراءتين أو أكثر لعرض اتجاه السكر بصريًا.',
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1120),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _WelcomeHeader(name: profile?.fullName),
+                      const SizedBox(height: 18),
+                      _HeroGlucoseCard(latest: latest, trend: summary.trend),
+                      const SizedBox(height: 24),
+                      const SectionHeader(
+                        title: 'اختصارات',
+                        subtitle: 'كل ما تحتاجه لمتابعة صحتك',
                       ),
-                    const SizedBox(height: 22),
-                    SectionHeader(
-                      title: 'آخر القراءات',
-                      subtitle: 'أحدث 5 قراءات مسجلة',
-                      action: TextButton(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const GlucoseHistoryPage()),
+                      const SizedBox(height: 12),
+                      const _QuickActions(),
+                      const SizedBox(height: 24),
+                      SectionHeader(
+                        title: 'ملخص السكر',
+                        subtitle:
+                            'آخر 7 أيام • ${summary.numberOfReadings} قراءة',
+                      ),
+                      const SizedBox(height: 12),
+                      _MetricsGrid(summary: summary),
+                      const SizedBox(height: 22),
+                      SectionHeader(
+                        title: 'اتجاه القراءات',
+                        subtitle: 'آخر 7 أيام',
+                      ),
+                      const SizedBox(height: 10),
+                      if (state.readings.length >= 2)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: GlucoseTrendChart(
+                              readings: state.readings,
+                              height: 190,
+                            ),
+                          ),
+                        )
+                      else
+                        const AppEmptyState(
+                          icon: Icons.show_chart_rounded,
+                          title: 'الرسم البياني سيظهر قريبًا',
+                          message:
+                              'أضف قراءتين أو أكثر لعرض اتجاه السكر بصريًا.',
                         ),
-                        child: const Text('عرض الكل'),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (state.readings.isEmpty)
-                      const AppEmptyState(
-                        icon: Icons.monitor_heart_outlined,
-                        title: 'لا توجد قراءات بعد',
-                        message: 'سجّل أول قراءة لتبدأ متابعة المؤشرات.',
-                      )
-                    else
-                      ...state.readings.take(5).map(
-                        (reading) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _ReadingTile(reading: reading),
+                      const SizedBox(height: 24),
+                      SectionHeader(
+                        title: 'آخر القراءات',
+                        subtitle: 'أحدث 5 قراءات مسجلة',
+                        action: TextButton(
+                          onPressed: () =>
+                              _open(context, const GlucoseHistoryPage()),
+                          child: const Text('عرض الكل'),
                         ),
                       ),
-                  ],
+                      const SizedBox(height: 10),
+                      if (state.readings.isEmpty)
+                        const AppEmptyState(
+                          icon: Icons.water_drop_outlined,
+                          title: 'لا توجد قراءات بعد',
+                          message: 'سجّل أول قراءة لتبدأ متابعة المؤشرات.',
+                        )
+                      else
+                        ...state.readings
+                            .take(5)
+                            .map(
+                              (reading) => Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: _ReadingTile(reading: reading),
+                              ),
+                            ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -94,17 +131,20 @@ class PatientDashboardPage extends ConsumerWidget {
       ),
     );
   }
+
+  static void _open(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
 }
 
 class _WelcomeHeader extends StatelessWidget {
-  const _WelcomeHeader({required this.latest});
+  const _WelcomeHeader({required this.name});
 
-  final GlucoseReading? latest;
+  final String? name;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final status = latest == null ? 'لا توجد قراءة' : _statusLabel(latest!.status);
     return Row(
       children: [
         Expanded(
@@ -112,38 +152,28 @@ class _WelcomeHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'صحتك في لمحة',
-                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                latest == null ? 'ابدأ بإضافة قراءة السكر الأولى.' : 'آخر حالة: ' + status,
-                style: theme.textTheme.bodyMedium?.copyWith(
+                'مساء الخير',
+                style: theme.textTheme.titleMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.calendar_today_rounded, size: 16, color: theme.colorScheme.primary),
-              const SizedBox(width: 7),
+              const SizedBox(height: 3),
               Text(
-                '7 أيام',
-                style: TextStyle(
-                  color: theme.colorScheme.onPrimaryContainer,
+                name?.trim().isNotEmpty == true ? name! : 'أهلًا بك',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ],
           ),
+        ),
+        AppIconContainer(
+          icon: Icons.person_outline_rounded,
+          size: 52,
+          iconSize: 26,
+          color: theme.colorScheme.primary,
         ),
       ],
     );
@@ -151,84 +181,140 @@ class _WelcomeHeader extends StatelessWidget {
 }
 
 class _HeroGlucoseCard extends StatelessWidget {
-  const _HeroGlucoseCard({required this.latest});
+  const _HeroGlucoseCard({required this.latest, required this.trend});
 
   final GlucoseReading? latest;
+  final String trend;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = latest == null ? theme.colorScheme.primary : _statusColor(latest!.status);
+    final reading = latest;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              color.withValues(alpha: 0.96),
-              Color.lerp(color, theme.colorScheme.primary, 0.55)!,
-            ],
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
+            colors: [
+              theme.colorScheme.primaryContainer,
+              theme.colorScheme.surfaceContainerHighest,
+            ],
           ),
         ),
         padding: const EdgeInsets.all(22),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(19),
-              ),
-              child: const Icon(Icons.monitor_heart_rounded, color: Colors.white, size: 30),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'آخر قراءة للسكر',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (reading != null) _GlucoseStatusChip(status: reading.status),
+              ],
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 12),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    'آخر قراءة',
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.86), fontWeight: FontWeight.w700),
+                  Flexible(
+                    child: Text(
+                      reading?.glucoseValue.toStringAsFixed(0) ?? '—',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.displayMedium?.copyWith(
+                        color: theme.colorScheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    latest == null ? '—' : latest!.glucoseValue.toStringAsFixed(0) + ' ' + latest!.unit,
-                    style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900),
-                  ),
-                  Text(
-                    latest == null
-                        ? 'سجّل قراءة جديدة الآن'
-                        : _contextLabel(latest!.measurementContext) + ' • ' + _dateLabel(latest!.measurementDateTime),
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.86), fontSize: 12),
-                  ),
+                  if (reading != null) ...[
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        GlucoseUnitConverter.label(reading.unit),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            if (latest == null)
-              FilledButton.tonal(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AddGlucosePage()),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (reading != null)
+                  _HeroDetail(
+                    icon: Icons.schedule_rounded,
+                    label: _dateLabel(reading.measurementDateTime),
+                  ),
+                if (reading != null)
+                  _HeroDetail(
+                    icon: Icons.restaurant_outlined,
+                    label: _contextLabel(reading.measurementContext),
+                  ),
+                _HeroDetail(
+                  icon: Icons.trending_up_rounded,
+                  label: 'الاتجاه: ${_trendLabel(trend)}',
                 ),
-                child: const Text('إضافة'),
-              )
-            else
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  _statusLabel(latest!.status),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                ),
+              ],
+            ),
+            if (reading == null) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () =>
+                    PatientDashboardPage._open(context, const AddGlucosePage()),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('إضافة قراءة'),
               ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HeroDetail extends StatelessWidget {
+  const _HeroDetail({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: 16,
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onPrimaryContainer,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -238,30 +324,107 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AddGlucosePage()),
-            ),
-            icon: const Icon(Icons.add_circle_outline_rounded),
-            label: const Text('قراءة جديدة'),
+    final actions = [
+      _QuickAction(
+        icon: Icons.add_chart_rounded,
+        label: 'إضافة قراءة',
+        onTap: () => _open(context, const AddGlucosePage()),
+      ),
+      _QuickAction(
+        icon: Icons.history_rounded,
+        label: 'سجل القراءات',
+        onTap: () => _open(context, const GlucoseHistoryPage()),
+      ),
+      _QuickAction(
+        icon: Icons.medication_outlined,
+        label: 'الأدوية',
+        onTap: () => _open(context, const MedicationsPage()),
+      ),
+      _QuickAction(
+        icon: Icons.assessment_outlined,
+        label: 'التقارير',
+        onTap: () => _open(context, const HealthReportsPage()),
+      ),
+      _QuickAction(
+        icon: Icons.warning_amber_rounded,
+        label: 'التنبيهات',
+        onTap: () => _open(context, const AlertsPage()),
+      ),
+      _QuickAction(
+        icon: Icons.show_chart_rounded,
+        label: 'تحليل السكر',
+        onTap: () => _open(context, const GlucoseAnalyticsPage()),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 900
+            ? 3
+            : constraints.maxWidth >= 560
+            ? 3
+            : 2;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: actions.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisExtent: 82,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const GlucoseHistoryPage()),
-            ),
-            icon: const Icon(Icons.history_rounded),
-            label: const Text('السجل'),
-          ),
-        ),
-      ],
+          itemBuilder: (context, index) {
+            final action = actions[index];
+            return Card(
+              child: InkWell(
+                onTap: action.onTap,
+                borderRadius: BorderRadius.circular(22),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      AppIconContainer(
+                        icon: action.icon,
+                        size: 44,
+                        iconSize: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          action.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
+
+  static void _open(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+}
+
+class _QuickAction {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 }
 
 class _MetricsGrid extends StatelessWidget {
@@ -271,207 +434,112 @@ class _MetricsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final metrics = [
+      _Metric(
+        'المتوسط',
+        _value(summary.average),
+        'mg/dL',
+        Icons.show_chart,
+        AppHealthColors.normal(context),
+      ),
+      _Metric(
+        'ضمن النطاق',
+        _percentage(summary.inRangePercentage),
+        '%',
+        Icons.check_circle_outline,
+        AppHealthColors.normal(context),
+      ),
+      _Metric(
+        'مرتفع',
+        _percentage(summary.highPercentage),
+        '%',
+        Icons.arrow_upward_rounded,
+        AppHealthColors.high(context),
+      ),
+      _Metric(
+        'منخفض',
+        _percentage(summary.lowPercentage),
+        '%',
+        Icons.arrow_downward_rounded,
+        AppHealthColors.low(context),
+      ),
+      _Metric(
+        'عدد القراءات',
+        summary.numberOfReadings.toString(),
+        null,
+        Icons.water_drop_outlined,
+        null,
+      ),
+      _Metric(
+        'أعلى قراءة',
+        _value(summary.maximum),
+        'mg/dL',
+        Icons.keyboard_double_arrow_up_rounded,
+        AppHealthColors.high(context),
+      ),
+      _Metric(
+        'أقل قراءة',
+        _value(summary.minimum),
+        'mg/dL',
+        Icons.keyboard_double_arrow_down_rounded,
+        AppHealthColors.low(context),
+      ),
+      _Metric(
+        'الاتجاه',
+        _trendLabel(summary.trend),
+        null,
+        Icons.trending_up_rounded,
+        null,
+      ),
+    ];
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 560 ? 3 : 2;
-        return GridView.count(
-          crossAxisCount: columns,
+        final columns = constraints.maxWidth >= 900
+            ? 4
+            : constraints.maxWidth >= 560
+            ? 3
+            : 2;
+        return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: constraints.maxWidth < 560 ? 1.28 : 1.55,
-          children: [
-            _MetricCard('المتوسط', _value(summary.average), 'mg/dL', Icons.monitor_heart_outlined, _glucoseColor(summary.average)),
-            _MetricCard('ضمن النطاق', _percentage(summary.inRangePercentage), '%', Icons.check_circle_outline_rounded, const Color(0xFF2E8B70)),
-            _MetricCard('مرتفع', _percentage(summary.highPercentage), '%', Icons.arrow_upward_rounded, const Color(0xFFC26A00)),
-            _MetricCard('منخفض', _percentage(summary.lowPercentage), '%', Icons.arrow_downward_rounded, const Color(0xFFC53D4A)),
-            _MetricCard('أعلى قراءة', _value(summary.maximum), 'mg/dL', Icons.keyboard_double_arrow_up_rounded, _glucoseColor(summary.maximum)),
-            _MetricCard('أقل قراءة', _value(summary.minimum), 'mg/dL', Icons.keyboard_double_arrow_down_rounded, _glucoseColor(summary.minimum)),
-          ],
+          itemCount: metrics.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            childAspectRatio: constraints.maxWidth < 560 ? 1.05 : 1.4,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+          ),
+          itemBuilder: (context, index) {
+            final metric = metrics[index];
+            return AppMetricCard(
+              title: metric.title,
+              value: metric.value,
+              suffix: metric.suffix,
+              icon: metric.icon,
+              color: metric.color,
+            );
+          },
         );
       },
     );
   }
+
+  static String _value(double? value) =>
+      value == null ? '—' : value.toStringAsFixed(0);
+
+  static String _percentage(double? value) =>
+      value == null ? '—' : value.toStringAsFixed(1);
 }
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard(this.title, this.value, this.suffix, this.icon, this.color);
+class _Metric {
+  const _Metric(this.title, this.value, this.suffix, this.icon, this.color);
 
   final String title;
   final String value;
-  final String suffix;
+  final String? suffix;
   final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.11),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(icon, color: color, size: 20),
-            ),
-            const Spacer(),
-            Text(
-              title,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(value, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
-                const SizedBox(width: 4),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Text(suffix, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GlucoseChartCard extends StatelessWidget {
-  const _GlucoseChartCard({required this.readings});
-
-  final List<GlucoseReading> readings;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-        child: Column(
-          children: [
-            const SectionHeader(title: 'اتجاه القراءات', subtitle: 'آخر 7 أيام'),
-            const SizedBox(height: 18),
-            SizedBox(
-              height: 190,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _GlucoseChartPainter(readings.reversed.take(20).toList(), Theme.of(context).colorScheme),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const _LegendDot(color: Color(0xFF2E8B70), label: 'ضمن النطاق'),
-                const SizedBox(width: 14),
-                const _LegendDot(color: Color(0xFFC26A00), label: 'خارج النطاق'),
-                const Spacer(),
-                Text(
-                  '70–180 mg/dL',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LegendDot extends StatelessWidget {
-  const _LegendDot({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        const SizedBox(width: 5),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
-      ],
-    );
-  }
-}
-
-class _GlucoseChartPainter extends CustomPainter {
-  _GlucoseChartPainter(this.items, this.scheme);
-
-  final List<GlucoseReading> items;
-  final ColorScheme scheme;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (items.length < 2) return;
-    const minValue = 50.0;
-    const maxValue = 220.0;
-    final chartHeight = size.height - 18;
-    final gridPaint = Paint()
-      ..color = scheme.outlineVariant.withValues(alpha: 0.45)
-      ..strokeWidth = 1;
-
-    for (final value in [70.0, 125.0, 180.0]) {
-      final y = chartHeight - ((value - minValue) / (maxValue - minValue)) * chartHeight;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-
-    final line = Paint()
-      ..color = scheme.primary
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final fill = Paint()
-      ..color = scheme.primary.withValues(alpha: 0.08)
-      ..style = PaintingStyle.fill;
-    final path = Path();
-    final area = Path();
-    final step = size.width / (items.length - 1);
-
-    for (var i = 0; i < items.length; i++) {
-      final value = items[i].glucoseValue.clamp(minValue, maxValue);
-      final x = i * step;
-      final y = chartHeight - ((value - minValue) / (maxValue - minValue)) * chartHeight;
-      if (i == 0) {
-        path.moveTo(x, y);
-        area.moveTo(x, chartHeight);
-        area.lineTo(x, y);
-      } else {
-        path.lineTo(x, y);
-        area.lineTo(x, y);
-      }
-    }
-    area.lineTo(size.width, chartHeight);
-    area.close();
-    canvas.drawPath(area, fill);
-    canvas.drawPath(path, line);
-
-    for (var i = 0; i < items.length; i++) {
-      final value = items[i].glucoseValue.clamp(minValue, maxValue);
-      final x = i * step;
-      final y = chartHeight - ((value - minValue) / (maxValue - minValue)) * chartHeight;
-      final color = items[i].status == 'Low' || items[i].status == 'High'
-          ? const Color(0xFFC26A00)
-          : const Color(0xFF2E8B70);
-      canvas.drawCircle(Offset(x, y), 4.5, Paint()..color = color);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _GlucoseChartPainter oldDelegate) => oldDelegate.items != items;
+  final Color? color;
 }
 
 class _ReadingTile extends StatelessWidget {
@@ -481,74 +549,76 @@ class _ReadingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _statusColor(reading.status);
+    final status = _statusDetails(reading.status);
     return Card(
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.11),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(Icons.monitor_heart_outlined, color: color, size: 21),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: AppIconContainer(
+          icon: status.$2,
+          color: _statusColor(context, reading.status),
         ),
-        title: Text(
-          reading.glucoseValue.toStringAsFixed(0) + ' ' + reading.unit,
-          style: const TextStyle(fontWeight: FontWeight.w900),
-        ),
-        subtitle: Text(_contextLabel(reading.measurementContext) + ' • ' + _dateLabel(reading.measurementDateTime)),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(10),
-          ),
+        title: Directionality(
+          textDirection: TextDirection.ltr,
           child: Text(
-            _statusLabel(reading.status),
-            style: TextStyle(color: color, fontWeight: FontWeight.w800),
+            '${reading.glucoseValue.toStringAsFixed(0)} ${GlucoseUnitConverter.label(reading.unit)}',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
+        subtitle: Text(
+          '${_contextLabel(reading.measurementContext)} • ${_dateLabel(reading.measurementDateTime)}',
+        ),
+        trailing: _GlucoseStatusChip(status: reading.status),
       ),
     );
   }
 }
 
-Color _glucoseColor(double? value) {
-  if (value == null) return const Color(0xFF0B7A75);
-  if (value < 70) return const Color(0xFFC53D4A);
-  if (value > 180) return const Color(0xFFC26A00);
-  return const Color(0xFF2E8B70);
+class _GlucoseStatusChip extends StatelessWidget {
+  const _GlucoseStatusChip({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final details = _statusDetails(status);
+    return AppStatusChip(label: details.$1, icon: details.$2, tone: details.$3);
+  }
 }
 
-Color _statusColor(String status) => switch (status) {
-      'Low' => const Color(0xFFC53D4A),
-      'High' => const Color(0xFFC26A00),
-      _ => const Color(0xFF2E8B70),
+(String, IconData, AppStatusTone) _statusDetails(String status) =>
+    switch (status) {
+      'Low' => ('منخفض', Icons.arrow_downward_rounded, AppStatusTone.critical),
+      'High' => ('مرتفع', Icons.arrow_upward_rounded, AppStatusTone.warning),
+      _ => ('ضمن النطاق', Icons.check_rounded, AppStatusTone.positive),
     };
 
-String _statusLabel(String value) => switch (value) {
-      'Low' => 'منخفض',
-      'High' => 'مرتفع',
-      _ => 'ضمن النطاق',
-    };
+Color _statusColor(BuildContext context, String status) => switch (status) {
+  'Low' => AppHealthColors.low(context),
+  'High' => AppHealthColors.high(context),
+  _ => AppHealthColors.normal(context),
+};
 
 String _contextLabel(String value) => switch (value) {
-      'BeforeMeal' => 'قبل الوجبة',
-      'AfterMeal' => 'بعد الوجبة',
-      'Fasting' => 'صائم',
-      'BeforeSleep' => 'قبل النوم',
-      'Random' => 'عشوائي',
-      _ => 'عام',
-    };
+  'BeforeMeal' => 'قبل الوجبة',
+  'AfterMeal' => 'بعد الوجبة',
+  'Fasting' => 'صائم',
+  'BeforeSleep' => 'قبل النوم',
+  'Random' => 'عشوائي',
+  _ => 'عام',
+};
+
+String _trendLabel(String value) => switch (value) {
+  'Improving' => 'تحسن',
+  'Worsening' => 'تراجع',
+  'Stable' => 'مستقر',
+  _ => 'غير كافٍ',
+};
 
 String _dateLabel(DateTime value) {
   final local = value.toLocal();
-  return local.day.toString() + '/' + local.month.toString() + ' ' +
-      local.hour.toString().padLeft(2, '0') + ':' +
-      local.minute.toString().padLeft(2, '0');
+  return '${local.day}/${local.month}/${local.year} '
+      '${local.hour.toString().padLeft(2, '0')}:'
+      '${local.minute.toString().padLeft(2, '0')}';
 }
-
-String _value(double? value) => value == null ? '—' : value.toStringAsFixed(0);
-String _percentage(double? value) => value == null ? '—' : value.toStringAsFixed(1);

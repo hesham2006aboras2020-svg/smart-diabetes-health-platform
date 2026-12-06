@@ -17,7 +17,7 @@ class WebLandingPage extends StatelessWidget {
             colors: [
               theme.colorScheme.primaryContainer,
               theme.scaffoldBackgroundColor,
-              Colors.white,
+              theme.colorScheme.surfaceContainerHighest,
             ],
           ),
         ),
@@ -45,7 +45,10 @@ class WebLandingPage extends StatelessWidget {
                                 children: [
                                   Expanded(flex: 6, child: hero),
                                   const SizedBox(width: 24),
-                                  const Expanded(flex: 5, child: _DashboardPreview()),
+                                  const Expanded(
+                                    flex: 5,
+                                    child: _DashboardPreview(),
+                                  ),
                                 ],
                               )
                             : Column(
@@ -96,9 +99,9 @@ class _Header extends StatelessWidget {
             color: theme.colorScheme.primary,
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.monitor_heart_outlined,
-            color: Colors.white,
+            color: theme.colorScheme.onPrimary,
             size: 30,
           ),
         ),
@@ -109,20 +112,14 @@ class _Header extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
           ),
         ),
-        OutlinedButton(
-          onPressed: onLogin,
-          child: const Text('تسجيل الدخول'),
-        ),
+        OutlinedButton(onPressed: onLogin, child: const Text('تسجيل الدخول')),
       ],
     );
   }
 }
 
 class _HeroContent extends StatelessWidget {
-  const _HeroContent({
-    required this.onLogin,
-    required this.onRegister,
-  });
+  const _HeroContent({required this.onLogin, required this.onRegister});
 
   final VoidCallback onLogin;
   final VoidCallback onRegister;
@@ -188,9 +185,18 @@ class _HeroContent extends StatelessWidget {
             spacing: 18,
             runSpacing: 12,
             children: [
-              _TrustPoint(icon: Icons.verified_user_outlined, text: 'JWT وصلاحيات حسب الدور'),
-              _TrustPoint(icon: Icons.analytics_outlined, text: 'تحليلات السكر في Backend'),
-              _TrustPoint(icon: Icons.notifications_active_outlined, text: 'تنبيهات وإشعارات'),
+              _TrustPoint(
+                icon: Icons.verified_user_outlined,
+                text: 'JWT وصلاحيات حسب الدور',
+              ),
+              _TrustPoint(
+                icon: Icons.analytics_outlined,
+                text: 'تحليلات السكر في Backend',
+              ),
+              _TrustPoint(
+                icon: Icons.notifications_active_outlined,
+                text: 'تنبيهات وإشعارات',
+              ),
             ],
           ),
         ],
@@ -230,9 +236,12 @@ class _DashboardPreview extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Container(
         padding: const EdgeInsets.all(22),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFEFFBFC), Colors.white],
+            colors: [
+              theme.colorScheme.primaryContainer,
+              theme.colorScheme.surface,
+            ],
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
           ),
@@ -243,19 +252,25 @@ class _DashboardPreview extends StatelessWidget {
               children: [
                 CircleAvatar(
                   backgroundColor: theme.colorScheme.primary,
-                  child: const Icon(Icons.person, color: Colors.white),
+                  child: Icon(Icons.person, color: theme.colorScheme.onPrimary),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('مرحباً أحمد', style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text(
+                        'مرحباً أحمد',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       Text('لوحة المريض'),
                     ],
                   ),
                 ),
-                Icon(Icons.notifications_none, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.notifications_none,
+                  color: theme.colorScheme.primary,
+                ),
               ],
             ),
             const SizedBox(height: 22),
@@ -263,9 +278,9 @@ class _DashboardPreview extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.12)),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,11 +313,17 @@ class _DashboardPreview extends StatelessWidget {
             const SizedBox(height: 16),
             Row(
               children: const [
-                Expanded(child: _PreviewMetric(title: 'المتوسط', value: '132')),
+                Expanded(
+                  child: _PreviewMetric(title: 'المتوسط', value: '132'),
+                ),
                 SizedBox(width: 10),
-                Expanded(child: _PreviewMetric(title: 'ضمن النطاق', value: '82%')),
+                Expanded(
+                  child: _PreviewMetric(title: 'ضمن النطاق', value: '82%'),
+                ),
                 SizedBox(width: 10),
-                Expanded(child: _PreviewMetric(title: 'القراءات', value: '24')),
+                Expanded(
+                  child: _PreviewMetric(title: 'القراءات', value: '24'),
+                ),
               ],
             ),
           ],
@@ -320,17 +341,23 @@ class _PreviewMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: [
           Text(title, textAlign: TextAlign.center),
           const SizedBox(height: 6),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900,
+            ),
+          ),
         ],
       ),
     );
@@ -343,17 +370,35 @@ class _FeatureSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const features = [
-      (Icons.monitor_heart_outlined, 'قراءات السكر', 'إضافة ومراجعة وتحليل القراءات.'),
-      (Icons.medication_outlined, 'الأدوية', 'تنظيم الأدوية والجداول والسجلات.'),
-      (Icons.medical_services_outlined, 'متابعة الطبيب', 'الطبيب يتابع المرضى المرتبطين به فقط.'),
-      (Icons.admin_panel_settings_outlined, 'إدارة النظام', 'اعتماد الأطباء والمستخدمون والسجلات.'),
+      (
+        Icons.monitor_heart_outlined,
+        'قراءات السكر',
+        'إضافة ومراجعة وتحليل القراءات.',
+      ),
+      (
+        Icons.medication_outlined,
+        'الأدوية',
+        'تنظيم الأدوية والجداول والسجلات.',
+      ),
+      (
+        Icons.medical_services_outlined,
+        'متابعة الطبيب',
+        'الطبيب يتابع المرضى المرتبطين به فقط.',
+      ),
+      (
+        Icons.admin_panel_settings_outlined,
+        'إدارة النظام',
+        'اعتماد الأطباء والمستخدمون والسجلات.',
+      ),
     ];
 
     return Column(
       children: [
         Text(
           'مزايا المنصة',
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 18),
         LayoutBuilder(
@@ -377,9 +422,16 @@ class _FeatureSection extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(item.$1, size: 32, color: Theme.of(context).colorScheme.primary),
+                        Icon(
+                          item.$1,
+                          size: 32,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                         const SizedBox(height: 10),
-                        Text(item.$2, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text(
+                          item.$2,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                         const SizedBox(height: 6),
                         Text(item.$3, textAlign: TextAlign.center),
                       ],

@@ -5,8 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'auth_controller.dart';
 
-final Uri whatsappChatUri =
-    Uri.parse('https://wa.me/967739303311');
+final Uri whatsappChatUri = Uri.parse('https://wa.me/967739303311');
 const String phoneDialDestination = '+697772106560';
 final Uri phoneDialUri = Uri(scheme: 'tel', path: phoneDialDestination);
 
@@ -45,7 +44,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             colors: [
               theme.colorScheme.primaryContainer.withValues(alpha: 0.75),
               theme.scaffoldBackgroundColor,
-              const Color(0xFF102426),
+              theme.colorScheme.surfaceContainerHighest,
             ],
           ),
         ),
@@ -70,9 +69,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               color: theme.colorScheme.primary,
                               borderRadius: BorderRadius.circular(22),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.monitor_heart_outlined,
-                              color: Colors.white,
+                              color: theme.colorScheme.onPrimary,
                               size: 36,
                             ),
                           ),
@@ -138,8 +137,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           onChanged: loading
                               ? null
                               : (value) => setState(
-                                    () => _rememberMe = value ?? false,
-                                  ),
+                                  () => _rememberMe = value ?? false,
+                                ),
                           title: const Text('تذكرني'),
                           contentPadding: EdgeInsets.zero,
                           controlAffinity: ListTileControlAffinity.leading,
@@ -147,16 +146,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                         if (auth.message != null) ...[
                           const SizedBox(height: 14),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.errorContainer,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Text(
-                              auth.message!,
-                              style: TextStyle(
-                                color: theme.colorScheme.onErrorContainer,
+                          Semantics(
+                            liveRegion: true,
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.errorContainer,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                auth.message!,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onErrorContainer,
+                                ),
                               ),
                             ),
                           ),
@@ -168,14 +170,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               ? const SizedBox(
                                   width: 20,
                                   height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               : const Icon(Icons.login),
-                          label: Text(loading ? 'جارٍ تسجيل الدخول...' : 'تسجيل الدخول'),
+                          label: Text(
+                            loading ? 'جارٍ تسجيل الدخول...' : 'تسجيل الدخول',
+                          ),
                         ),
                         const SizedBox(height: 8),
                         TextButton(
-                          onPressed: loading ? null : () => context.push('/register'),
+                          onPressed: loading
+                              ? null
+                              : () => context.push('/register'),
                           child: const Text('ليس لديك حساب؟ إنشاء حساب'),
                         ),
                         const SizedBox(height: 10),
@@ -194,11 +202,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   ),
                                   label: const Text('تواصل معنا'),
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor:
-                                        const Color(0xFF1F8A3B),
+                                    foregroundColor: theme.colorScheme.primary,
                                     minimumSize: const Size.fromHeight(48),
                                     side: BorderSide(
-                                      color: const Color(0xFF1F8A3B)
+                                      color: theme.colorScheme.primary
                                           .withValues(alpha: 0.55),
                                     ),
                                   ),
@@ -250,19 +257,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _openWhatsApp(BuildContext context) async {
-    await _launchExternalUri(
-      context,
-      whatsappChatUri,
-      'تعذر فتح واتساب.',
-    );
+    await _launchExternalUri(context, whatsappChatUri, 'تعذر فتح واتساب.');
   }
 
   Future<void> _openPhoneDialer(BuildContext context) async {
-    await _launchExternalUri(
-      context,
-      phoneDialUri,
-      'تعذر فتح تطبيق الاتصال.',
-    );
+    await _launchExternalUri(context, phoneDialUri, 'تعذر فتح تطبيق الاتصال.');
   }
 
   Future<void> _launchExternalUri(
@@ -271,20 +270,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     String errorMessage,
   ) async {
     try {
-      final opened = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMessage)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(errorMessage)));
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMessage)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(errorMessage)));
       }
     }
   }

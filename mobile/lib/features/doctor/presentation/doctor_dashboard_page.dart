@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../auth/presentation/auth_controller.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_states.dart';
-import '../data/doctor_repository.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../data/doctor_models.dart';
+import '../data/doctor_repository.dart';
 import 'doctor_patient_page.dart';
 
-final doctorRepositoryProvider =
-    Provider((ref) => DoctorRepository(ref.watch(apiClientProvider)));
+final doctorRepositoryProvider = Provider(
+  (ref) => DoctorRepository(ref.watch(apiClientProvider)),
+);
 final doctorPatientsProvider = FutureProvider.autoDispose(
   (ref) => ref.watch(doctorRepositoryProvider).patients(),
 );
@@ -19,7 +21,6 @@ class DoctorDashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(doctorPatientsProvider);
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -53,87 +54,69 @@ class DoctorDashboardPage extends ConsumerWidget {
             );
           }
 
-          final alerts = items.fold<int>(
+          final alertCount = items.fold<int>(
             0,
             (sum, patient) => sum + patient.unreadAlerts,
           );
-          final attention = items.where((p) => p.priority != 'Low').length;
+          final highPriority = items
+              .where((patient) => patient.priority == 'High')
+              .length;
+          final followUp = items
+              .where((patient) => patient.priority != 'Low')
+              .length;
 
           return LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 900;
               return ListView(
-                padding: EdgeInsets.fromLTRB(wide ? 32 : 18, 18, wide ? 32 : 18, 28),
+                padding: EdgeInsets.fromLTRB(
+                  wide ? 32 : 18,
+                  18,
+                  wide ? 32 : 18,
+                  28,
+                ),
                 children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1180),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 54,
-                                  height: 54,
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                  child: Icon(
-                                    Icons.medical_services_rounded,
-                                    color: theme.colorScheme.primary,
-                                  ),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1120),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'مساء الخير',
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'ملخص متابعة المرضى المرتبطين بك',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'متابعة المرضى',
-                                        style: TextStyle(
-                                          fontSize: 19,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        items.length.toString() +
-                                            ' مرضى • ' +
-                                            attention.toString() +
-                                            ' يحتاجون متابعة',
-                                        style: theme.textTheme.bodySmall?.copyWith(
-                                          color: theme.colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                _MiniStat(
-                                  value: alerts.toString(),
-                                  label: 'تنبيهات',
-                                  color: const Color(0xFFC26A00),
-                                ),
-                              ],
+                          ),
+                          const SizedBox(height: 18),
+                          _DoctorSummary(
+                            patients: items.length,
+                            alerts: alertCount,
+                            highPriority: highPriority,
+                            followUp: followUp,
+                          ),
+                          const SizedBox(height: 24),
+                          const SectionHeader(
+                            title: 'المرضى',
+                            subtitle: 'مرتّبون حسب أولوية المتابعة',
+                          ),
+                          const SizedBox(height: 10),
+                          for (final patient in items)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _PatientCard(patient: patient),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        const SectionHeader(
-                          title: 'قائمة المرضى',
-                          subtitle: 'مرتبة حسب أولوية المتابعة',
-                        ),
-                        const SizedBox(height: 10),
-                        ...items.map(
-                          (patient) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _PatientCard(patient: patient),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -146,32 +129,82 @@ class DoctorDashboardPage extends ConsumerWidget {
   }
 }
 
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.value,
-    required this.label,
-    required this.color,
+class _DoctorSummary extends StatelessWidget {
+  const _DoctorSummary({
+    required this.patients,
+    required this.alerts,
+    required this.highPriority,
+    required this.followUp,
   });
 
-  final String value;
-  final String label;
-  final Color color;
+  final int patients;
+  final int alerts;
+  final int highPriority;
+  final int followUp;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
-        ),
-        Text(label, style: Theme.of(context).textTheme.labelSmall),
-      ],
+    final metrics = [
+      _DoctorMetric('المرضى', patients, Icons.groups_rounded, null),
+      _DoctorMetric(
+        'تنبيهات غير مقروءة',
+        alerts,
+        Icons.notifications_active_outlined,
+        AppHealthColors.high(context),
+      ),
+      _DoctorMetric(
+        'أولوية عالية',
+        highPriority,
+        Icons.priority_high_rounded,
+        AppHealthColors.low(context),
+      ),
+      _DoctorMetric(
+        'يحتاجون متابعة',
+        followUp,
+        Icons.assignment_late_outlined,
+        AppHealthColors.high(context),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 900
+            ? 4
+            : constraints.maxWidth >= 560
+            ? 3
+            : 2;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: metrics.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            childAspectRatio: constraints.maxWidth < 560 ? 1.05 : 1.4,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+          ),
+          itemBuilder: (context, index) {
+            final metric = metrics[index];
+            return AppMetricCard(
+              title: metric.title,
+              value: metric.value.toString(),
+              icon: metric.icon,
+              color: metric.color,
+            );
+          },
+        );
+      },
     );
   }
+}
+
+class _DoctorMetric {
+  const _DoctorMetric(this.title, this.value, this.icon, this.color);
+
+  final String title;
+  final int value;
+  final IconData icon;
+  final Color? color;
 }
 
 class _PatientCard extends StatelessWidget {
@@ -181,88 +214,99 @@ class _PatientCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final status = _priorityStyle(theme, patient.priority);
+    final priority = _priorityDetails(patient.priority);
+    final trend = _trendDetails(patient.trend);
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(
+          MaterialPageRoute<void>(
             builder: (_) => DoctorPatientPage(patientId: patient.id),
           ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: theme.colorScheme.primaryContainer,
-                child: Text(
-                  patient.name.isEmpty ? '?' : patient.name.characters.first,
-                  style: TextStyle(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      patient.name,
-                      style: const TextStyle(fontWeight: FontWeight.w900),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 4,
-                      children: [
-                        _Value(label: 'آخر قراءة', value: patient.lastReading == null ? '—' : patient.lastReading!.toStringAsFixed(0)),
-                        _Value(label: 'المتوسط', value: patient.average == null ? '—' : patient.average!.toStringAsFixed(0)),
-                        _Value(label: 'ضمن النطاق', value: patient.inRange == null ? '—' : patient.inRange!.toStringAsFixed(0) + '%'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Row(
                 children: [
-                  if (patient.unreadAlerts > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFC53D4A).withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Text(
-                        patient.unreadAlerts.toString() + ' تنبيه',
-                        style: const TextStyle(
-                          color: Color(0xFFC53D4A),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 7),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: status.$1.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+                  CircleAvatar(
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryContainer,
                     child: Text(
-                      status.$2,
+                      patient.name.isEmpty
+                          ? '?'
+                          : patient.name.characters.first,
                       style: TextStyle(
-                        color: status.$1,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
                         fontWeight: FontWeight.w800,
-                        fontSize: 11,
                       ),
                     ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      patient.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AppStatusChip(
+                    label: priority.$1,
+                    icon: priority.$2,
+                    tone: priority.$3,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _PatientMetric(
+                    label: 'آخر قراءة',
+                    value: _value(patient.lastReading),
+                    suffix: 'mg/dL',
+                    icon: Icons.water_drop_outlined,
+                  ),
+                  _PatientMetric(
+                    label: 'متوسط 7 أيام',
+                    value: _value(patient.average),
+                    suffix: 'mg/dL',
+                    icon: Icons.show_chart_rounded,
+                  ),
+                  _PatientMetric(
+                    label: 'ضمن النطاق',
+                    value: _percentage(patient.inRange),
+                    suffix: '%',
+                    icon: Icons.check_circle_outline_rounded,
+                  ),
+                  _PatientMetric(
+                    label: 'الاتجاه',
+                    value: trend.$1,
+                    icon: trend.$2,
+                    tone: trend.$3,
+                  ),
+                  if (patient.stability != null)
+                    _PatientMetric(
+                      label: 'الاستقرار',
+                      value: _percentage(patient.stability),
+                      suffix: '%',
+                      icon: Icons.equalizer_rounded,
+                    ),
+                  _PatientMetric(
+                    label: 'تنبيهات غير مقروءة',
+                    value: patient.unreadAlerts.toString(),
+                    icon: Icons.notifications_active_outlined,
+                    tone: patient.unreadAlerts > 0
+                        ? AppStatusTone.warning
+                        : AppStatusTone.neutral,
                   ),
                 ],
               ),
@@ -273,28 +317,92 @@ class _PatientCard extends StatelessWidget {
     );
   }
 
-  (Color, String) _priorityStyle(ThemeData theme, String priority) {
-    return switch (priority) {
-      'High' => (const Color(0xFFC53D4A), 'أولوية عالية'),
-      'Medium' => (const Color(0xFFC26A00), 'متابعة'),
-      _ => (theme.colorScheme.primary, 'مستقر'),
-    };
-  }
+  static String _value(double? value) =>
+      value == null ? '—' : value.toStringAsFixed(0);
+
+  static String _percentage(double? value) =>
+      value == null ? '—' : value.toStringAsFixed(0);
 }
 
-class _Value extends StatelessWidget {
-  const _Value({required this.label, required this.value});
+class _PatientMetric extends StatelessWidget {
+  const _PatientMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+    this.suffix,
+    this.tone = AppStatusTone.neutral,
+  });
 
   final String label;
   final String value;
+  final String? suffix;
+  final IconData icon;
+  final AppStatusTone tone;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      label + ': ' + value,
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+    final color = switch (tone) {
+      AppStatusTone.positive => AppHealthColors.normal(context),
+      AppStatusTone.warning => AppHealthColors.high(context),
+      AppStatusTone.critical => AppHealthColors.low(context),
+      AppStatusTone.info => Theme.of(context).colorScheme.secondary,
+      AppStatusTone.neutral => Theme.of(context).colorScheme.onSurfaceVariant,
+    };
+    return Container(
+      constraints: const BoxConstraints(minWidth: 120),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 17, color: color),
+          const SizedBox(width: 7),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  suffix == null ? value : '$value $suffix',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
+        ],
+      ),
     );
   }
 }
+
+(String, IconData, AppStatusTone) _priorityDetails(String priority) =>
+    switch (priority) {
+      'High' => (
+        'أولوية عالية',
+        Icons.priority_high_rounded,
+        AppStatusTone.critical,
+      ),
+      'Medium' => ('متابعة', Icons.schedule_rounded, AppStatusTone.warning),
+      _ => ('مستقر', Icons.check_rounded, AppStatusTone.positive),
+    };
+
+(String, IconData, AppStatusTone) _trendDetails(
+  String trend,
+) => switch (trend) {
+  'Improving' => ('تحسن', Icons.trending_down_rounded, AppStatusTone.positive),
+  'Worsening' => ('تراجع', Icons.trending_up_rounded, AppStatusTone.warning),
+  'Stable' => ('مستقر', Icons.trending_flat_rounded, AppStatusTone.info),
+  _ => ('غير كافٍ', Icons.help_outline_rounded, AppStatusTone.neutral),
+};

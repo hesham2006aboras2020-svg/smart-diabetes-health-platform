@@ -49,7 +49,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             colors: [
               theme.colorScheme.primaryContainer.withValues(alpha: 0.7),
               theme.scaffoldBackgroundColor,
-              const Color(0xFF102426),
+              theme.colorScheme.surfaceContainerHighest,
             ],
           ),
         ),
@@ -72,16 +72,17 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                             children: [
                               IconButton(
                                 tooltip: 'رجوع',
-                                onPressed: _submitting ? null : () => context.pop(),
+                                onPressed: _submitting
+                                    ? null
+                                    : () => context.pop(),
                                 icon: const Icon(Icons.arrow_forward),
                               ),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
                                   'إنشاء حساب جديد',
-                                  style: theme.textTheme.headlineSmall?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(fontWeight: FontWeight.w800),
                                 ),
                               ),
                             ],
@@ -112,7 +113,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                             onSelectionChanged: _submitting
                                 ? null
                                 : (selection) =>
-                                    setState(() => _role = selection.first),
+                                      setState(() => _role = selection.first),
                           ),
                           const SizedBox(height: 20),
                           _field(
@@ -122,8 +123,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                             textInputAction: TextInputAction.next,
                             validator: (value) =>
                                 value == null || value.trim().isEmpty
-                                    ? 'أدخل الاسم الكامل.'
-                                    : null,
+                                ? 'أدخل الاسم الكامل.'
+                                : null,
                           ),
                           const SizedBox(height: 14),
                           _field(
@@ -199,8 +200,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                               textInputAction: TextInputAction.next,
                               validator: (value) =>
                                   value == null || value.trim().isEmpty
-                                      ? 'رقم الترخيص الطبي مطلوب للطبيب.'
-                                      : null,
+                                  ? 'رقم الترخيص الطبي مطلوب للطبيب.'
+                                  : null,
                             ),
                             const SizedBox(height: 14),
                             _field(
@@ -302,18 +303,19 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _submitting = true);
-    final response =
-        await ref.read(authControllerProvider.notifier).register(
-              fullName: _fullNameController.text,
-              phoneNumber: _phoneController.text,
-              password: _passwordController.text,
-              role: _role,
-              licenseNumber:
-                  _role == 'Doctor' ? _licenseController.text : null,
-              specialization:
-                  _role == 'Doctor' ? _specializationController.text : null,
-              clinicName: _role == 'Doctor' ? _clinicController.text : null,
-            );
+    final response = await ref
+        .read(authControllerProvider.notifier)
+        .register(
+          fullName: _fullNameController.text,
+          phoneNumber: _phoneController.text,
+          password: _passwordController.text,
+          role: _role,
+          licenseNumber: _role == 'Doctor' ? _licenseController.text : null,
+          specialization: _role == 'Doctor'
+              ? _specializationController.text
+              : null,
+          clinicName: _role == 'Doctor' ? _clinicController.text : null,
+        );
 
     if (!mounted) return;
     setState(() => _submitting = false);
