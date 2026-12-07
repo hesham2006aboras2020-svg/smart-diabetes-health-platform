@@ -22,58 +22,65 @@ class WebLandingPage extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1180),
-                child: Column(
-                  children: [
-                    _Header(onLogin: () => context.go('/login')),
-                    const SizedBox(height: 72),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final wide = constraints.maxWidth >= 820;
-                        final hero = _HeroContent(
-                          onLogin: () => context.go('/login'),
-                          onRegister: () => context.go('/register'),
-                        );
+          child: LayoutBuilder(
+            builder: (context, viewport) {
+              final compact =
+                  viewport.maxWidth < 820 || viewport.maxHeight < 760;
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(24, compact ? 16 : 32, 24, 32),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1180),
+                    child: Column(
+                      children: [
+                        _Header(onLogin: () => context.go('/login')),
+                        SizedBox(height: compact ? 24 : 72),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final wide = constraints.maxWidth >= 820;
+                            final hero = _HeroContent(
+                              onLogin: () => context.go('/login'),
+                              onRegister: () => context.go('/register'),
+                            );
 
-                        return wide
-                            ? Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Expanded(flex: 6, child: hero),
-                                  const SizedBox(width: 24),
-                                  const Expanded(
-                                    flex: 5,
-                                    child: _DashboardPreview(),
-                                  ),
-                                ],
-                              )
-                            : Column(
-                                children: [
-                                  hero,
-                                  const SizedBox(height: 36),
-                                  const _DashboardPreview(),
-                                ],
-                              );
-                      },
+                            return wide
+                                ? Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(flex: 6, child: hero),
+                                      const SizedBox(width: 24),
+                                      const Expanded(
+                                        flex: 5,
+                                        child: _DashboardPreview(),
+                                      ),
+                                    ],
+                                  )
+                                : Column(
+                                    children: [
+                                      hero,
+                                      const SizedBox(height: 36),
+                                      const _DashboardPreview(),
+                                    ],
+                                  );
+                          },
+                        ),
+                        const SizedBox(height: 72),
+                        const _FeatureSection(),
+                        const SizedBox(height: 28),
+                        Text(
+                          'المريض • الطبيب • مدير النظام — منصة واحدة وبيانات مترابطة',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 72),
-                    const _FeatureSection(),
-                    const SizedBox(height: 28),
-                    Text(
-                      'المريض • الطبيب • مدير النظام — منصة واحدة وبيانات مترابطة',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -90,30 +97,54 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Row(
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primary,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Icon(
-            Icons.monitor_heart_outlined,
-            color: theme.colorScheme.onPrimary,
-            size: 30,
-          ),
-        ),
-        const SizedBox(width: 14),
-        const Expanded(
-          child: Text(
-            'Smart Diabetes\nHealth Platform',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-          ),
-        ),
-        OutlinedButton(onPressed: onLogin, child: const Text('تسجيل الدخول')),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 480;
+        final brand = Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(
+                Icons.monitor_heart_outlined,
+                color: theme.colorScheme.onPrimary,
+                size: 30,
+              ),
+            ),
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Text(
+                'Smart Diabetes\nHealth Platform',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+              ),
+            ),
+          ],
+        );
+        final loginButton = OutlinedButton(
+          onPressed: onLogin,
+          child: const Text('تسجيل الدخول'),
+        );
+
+        if (compact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [brand, const SizedBox(height: 8), loginButton],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(child: brand),
+            loginButton,
+          ],
+        );
+      },
     );
   }
 }
@@ -218,7 +249,7 @@ class _TrustPoint extends StatelessWidget {
       children: [
         Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: 7),
-        Text(text),
+        Flexible(child: Text(text)),
       ],
     );
   }
@@ -311,20 +342,30 @@ class _DashboardPreview extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: const [
-                Expanded(
-                  child: _PreviewMetric(title: 'المتوسط', value: '132'),
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: _PreviewMetric(title: 'ضمن النطاق', value: '82%'),
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: _PreviewMetric(title: 'القراءات', value: '24'),
-                ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const metrics = [
+                  _PreviewMetric(title: 'المتوسط', value: '132'),
+                  _PreviewMetric(title: 'ضمن النطاق', value: '82%'),
+                  _PreviewMetric(title: 'القراءات', value: '24'),
+                ];
+                if (constraints.maxWidth < 480) {
+                  final metricWidth = (constraints.maxWidth - 10) / 2;
+                  return Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final metric in metrics)
+                        SizedBox(width: metricWidth, child: metric),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    for (final metric in metrics) Expanded(child: metric),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -410,7 +451,7 @@ class _FeatureSection extends StatelessWidget {
               itemCount: features.length,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
-                mainAxisExtent: 150,
+                mainAxisExtent: constraints.maxWidth < 560 ? 230 : 150,
                 crossAxisSpacing: 14,
                 mainAxisSpacing: 14,
               ),
