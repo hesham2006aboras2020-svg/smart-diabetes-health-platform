@@ -30,8 +30,11 @@
     "8081": {
       "label": "Flutter Web",
       "protocol": "http",
-      "onAutoForward": "notify"
+      "onAutoForward": "openBrowser"
     }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "notify"
   },
   "containerEnv": {
     "ASPNETCORE_ENVIRONMENT": "Development",
